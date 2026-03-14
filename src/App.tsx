@@ -35,7 +35,7 @@ export function useLang() {
 
 export default function App() {
   const { currentPage, theme } = useAppStore();
-  const [lang, setLang] = useState<Lang>("en");
+  const [lang, setLang] = useState<Lang>(() => (localStorage.getItem("lang") as Lang) || "en");
   const t = translations[lang];
   const [sidebarWidth, setSidebarWidth] = useState(200);
   const isDragging = useRef(false);
@@ -83,7 +83,7 @@ export default function App() {
   }, [sidebarWidth]);
 
   return (
-    <LangContext.Provider value={{ lang, setLang, t }}>
+    <LangContext.Provider value={{ lang, setLang: (l: Lang) => { localStorage.setItem("lang", l); setLang(l); }, t }}>
       <div className="flex h-screen w-full bg-background text-foreground overflow-hidden font-sans selection:bg-primary/20">
         {/* Ambient radial gradients — required for backdrop-filter to have content to blur */}
         <div
