@@ -5,3 +5,5 @@ pub mod optimize;
 pub mod uninstall;
 pub mod purge;
 pub mod installer;
+pub mod utils;
+pub mod process;

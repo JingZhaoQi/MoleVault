@@ -7,7 +7,8 @@ export type Page =
   | "uninstall"
   | "optimize"
   | "purge"
-  | "installer";
+  | "installer"
+  | "process";
 
 interface AppState {
   currentPage: Page;

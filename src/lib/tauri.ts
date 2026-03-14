@@ -6,7 +6,7 @@ import type {
   OptimizeResult,
   UninstallApp,
   PurgeProject,
-  InstallerFile,
+  InstallerResult,
 } from "./types";
 
 export const api = {
@@ -18,7 +18,7 @@ export const api = {
   },
   clean: {
     preview: () => invoke<CleanResult>("preview_clean"),
-    run: () => invoke<CleanResult>("run_clean"),
+    run: (paths: string[]) => invoke<CleanResult>("run_clean", { paths }),
   },
   optimize: {
     preview: () => invoke<OptimizeResult>("preview_optimize"),
@@ -26,6 +26,8 @@ export const api = {
   },
   uninstall: {
     list: () => invoke<UninstallApp[]>("list_apps"),
+    details: (appPath: string) => invoke<UninstallApp>("get_app_details", { appPath }),
+    icon: (appPath: string) => invoke<string>("get_app_icon", { appPath }),
     remove: (appName: string) => invoke<string>("uninstall_app", { appName }),
   },
   purge: {
@@ -33,8 +35,17 @@ export const api = {
     remove: (paths: string[]) => invoke<string>("purge_artifacts", { paths }),
   },
   installer: {
-    scan: () => invoke<InstallerFile[]>("scan_installers"),
+    scan: () => invoke<InstallerResult>("scan_installers"),
     remove: (paths: string[]) =>
       invoke<string>("delete_installers", { paths }),
+  },
+  process: {
+    list: () => invoke<import("./types").ProcessEntry[]>("list_processes"),
+    kill: (pid: number, force: boolean) => invoke<string>("kill_process", { pid, force }),
+  },
+  utils: {
+    emptyTrash: () => invoke<string>("empty_trash"),
+    flushDns: () => invoke<string>("flush_dns"),
+    openInFinder: (path: string) => invoke<void>("open_in_finder", { path }),
   },
 };

@@ -1,174 +1,134 @@
-import { Gauge } from "lucide-react";
-import { cn } from "@/lib/cn";
+import { useEffect } from "react";
+import { motion } from "motion/react";
+import { Zap, ShieldCheck, Cpu, Loader2 } from "lucide-react";
 import { useOptimizeStore } from "@/stores/optimizeStore";
-import { GlassCard } from "@/components/common/GlassCard";
-import { LoadingSpinner } from "@/components/common/LoadingSpinner";
-import { ErrorDisplay } from "@/components/common/ErrorDisplay";
+import { useLang } from "@/App";
+import { pageVariants, pageTransition } from "@/lib/motion";
 
-const statusConfig = {
-  ok: {
-    dot: "bg-[#2A9D8F]",
-    label: "OK",
-  },
-  warning: {
-    dot: "bg-[#E9C46A]",
-    label: "Warning",
-  },
-  critical: {
-    dot: "bg-[#E76F51]",
-    label: "Critical",
-  },
-} as const;
+const OPT_NAME_KEY: Record<string, string> = {
+  dns_cache: "optDnsCache",
+  spotlight: "optSpotlight",
+  memory_pressure: "optMemoryPressure",
+  disk_usage: "optDiskSpace",
+  login_items: "optLoginItems",
+  time_machine: "optTimeMachine",
+};
+
+const OPT_DESC_KEY: Record<string, string> = {
+  dns_cache: "optDnsCacheDesc",
+  spotlight: "optSpotlightDesc",
+  memory_pressure: "optMemoryPressureDesc",
+  disk_usage: "optDiskSpaceDesc",
+  login_items: "optLoginItemsDesc",
+  time_machine: "optTimeMachineDesc",
+};
 
 export function OptimizePage() {
-  const {
-    result,
-    loading,
-    fixing,
-    error,
-    skippedItems,
-    check,
-    fix,
-    toggleSkip,
-  } = useOptimizeStore();
+  const { t } = useLang();
+  const { result, loading, fixing, error, skippedItems, check, fix, toggleSkip } = useOptimizeStore();
+  const tr = t as Record<string, string>;
+
+  useEffect(() => {
+    if (!result && !loading) check();
+  }, []);
 
   const fixableItems = result
-    ? result.items.filter(
-        (item) => item.status !== "ok" && !skippedItems.has(item.id),
-      )
+    ? result.items.filter(item => item.status !== "ok" && !skippedItems.has(item.id))
     : [];
-  const hasFixable = fixableItems.length > 0;
+
+  if (loading) {
+    return (
+      <motion.div {...pageVariants} transition={pageTransition} className="flex flex-col items-center justify-center py-32 h-full">
+        <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1.2, ease: "linear" }}>
+          <Loader2 className="w-8 h-8 text-primary" />
+        </motion.div>
+        <p className="mt-3 text-sm text-muted-foreground">{t.scanning}</p>
+      </motion.div>
+    );
+  }
+
+  if (fixing) {
+    return (
+      <motion.div {...pageVariants} transition={pageTransition} className="flex flex-col items-center justify-center py-32 h-full">
+        <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1.2, ease: "linear" }}>
+          <Loader2 className="w-8 h-8 text-chart-3" />
+        </motion.div>
+        <p className="mt-3 text-sm text-muted-foreground">{t.optimizing}</p>
+      </motion.div>
+    );
+  }
 
   return (
-    <div className="page-enter">
-      {/* Header */}
-      <div className="mb-6 flex items-center gap-3 stagger-1">
-        <Gauge size={24} className="text-[var(--color-primary)]" />
-        <h1 className="text-2xl font-semibold">System Optimizer</h1>
-      </div>
-
-      {/* Controls */}
-      <GlassCard className="mb-4 stagger-2">
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            onClick={check}
-            disabled={loading}
-            className="focus-ring shrink-0 rounded-lg bg-[var(--color-primary)] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[var(--color-primary-dark)] disabled:opacity-50"
-          >
-            {loading ? "Checking..." : "Check System"}
-          </button>
-
-          {result && !fixing && hasFixable && (
-            <button
-              onClick={fix}
-              className="focus-ring shrink-0 rounded-lg bg-[#E9C46A] px-4 py-2 text-sm font-medium text-gray-900 transition-colors hover:bg-[#dbb544]"
-            >
-              Fix All ({fixableItems.length})
+    <motion.div
+      {...pageVariants}
+      transition={pageTransition}
+      className="flex flex-col gap-5 h-full"
+    >
+      <div className="flex items-center justify-between shrink-0">
+        <div>
+          <h2 className="text-2xl font-bold tracking-tight text-foreground">{t.systemOptimization}</h2>
+          <p className="text-muted-foreground mt-1 text-sm">{t.boostPerformance}</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <button onClick={check} className="px-5 py-2.5 rounded-full border border-border bg-card text-foreground font-medium hover:bg-surface-hover transition-colors duration-150 text-sm">{t.checkAgain}</button>
+          {fixableItems.length > 0 && (
+            <button onClick={fix} className="flex items-center gap-1.5 px-6 py-2.5 rounded-full bg-primary text-primary-foreground font-semibold hover:opacity-90 transition-all duration-150 shadow-sm text-sm">
+              <Zap className="w-3.5 h-3.5" />
+              {t.optimizeNow}
             </button>
           )}
-
-          {result && (
-            <p className="ml-auto text-sm text-[var(--color-text-secondary)]">
-              {result.summary}
-            </p>
-          )}
         </div>
-      </GlassCard>
+      </div>
 
-      {/* Loading */}
-      {loading && (
-        <div className="flex flex-col items-center justify-center py-32">
-          <LoadingSpinner size="lg" />
-          <p className="mt-4 text-sm text-[var(--color-text-muted)]">
-            Running system checks...
-          </p>
-        </div>
-      )}
+      {error && <div className="rounded-xl bg-destructive/10 border border-destructive/20 px-4 py-3 text-sm text-destructive">{error}</div>}
 
-      {/* Error */}
-      {error && !loading && !fixing && (
-        <ErrorDisplay message={error} onRetry={check} />
-      )}
-
-      {/* Fixing in progress */}
-      {fixing && (
-        <div className="flex flex-col items-center justify-center py-32">
-          <LoadingSpinner size="lg" />
-          <p className="mt-4 text-sm text-[var(--color-text-muted)]">
-            Applying optimizations...
-          </p>
-        </div>
-      )}
-
-      {/* Results */}
-      {!loading && !fixing && !error && result && (
-        <div className="stagger-3 space-y-3">
-          {result.items.map((item) => {
-            const config = statusConfig[item.status];
+      {result && (
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+          {result.items.map((item, i) => {
             const skipped = skippedItems.has(item.id);
+            const active = item.status === "ok" || !skipped;
+            const itemName = tr[OPT_NAME_KEY[item.id]] || item.name;
+            const itemDesc = tr[OPT_DESC_KEY[item.id]] || item.description;
 
             return (
-              <GlassCard key={item.id} className={cn(skipped && "opacity-50")}>
-                <div className="flex items-center gap-4">
-                  {/* Status dot */}
-                  <span
-                    className={cn(
-                      "h-2.5 w-2.5 shrink-0 rounded-full",
-                      config.dot,
-                    )}
-                    title={config.label}
-                  />
-
-                  {/* Info */}
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="font-medium">{item.name}</span>
-                      <span
-                        className={cn(
-                          "rounded-full px-2 py-0.5 text-xs font-medium",
-                          item.status === "ok" &&
-                            "bg-[#2A9D8F]/15 text-[#2A9D8F]",
-                          item.status === "warning" &&
-                            "bg-[#E9C46A]/15 text-[#b8960a]",
-                          item.status === "critical" &&
-                            "bg-[#E76F51]/15 text-[#E76F51]",
-                        )}
-                      >
-                        {config.label}
-                      </span>
-                    </div>
-                    <p className="mt-0.5 text-sm text-[var(--color-text-secondary)]">
-                      {item.description}
-                    </p>
+              <motion.div
+                key={item.id}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.35, ease: [0.25, 1, 0.5, 1], delay: i * 0.06 }}
+                onClick={item.status !== "ok" ? () => toggleSkip(item.id) : undefined}
+                className={`p-4 rounded-xl border transition-all duration-150 ${item.status !== "ok" ? "cursor-pointer" : ""} flex flex-col gap-3 ${
+                  active
+                    ? "bg-card border-border/60 hover:border-border"
+                    : "bg-surface border-border/40 opacity-50"
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors duration-150 ${
+                    active ? "bg-primary/10 text-primary" : "bg-surface text-muted-foreground"
+                  }`}>
+                    {item.status === "ok" ? <ShieldCheck className="w-5 h-5 text-chart-3" /> :
+                      item.status === "warning" ? <Zap className="w-5 h-5" /> :
+                        <Cpu className="w-5 h-5" />}
                   </div>
-
-                  {/* Skip toggle */}
                   {item.status !== "ok" && (
-                    <label className="flex shrink-0 cursor-pointer items-center gap-2 text-sm text-[var(--color-text-muted)]">
-                      <input
-                        type="checkbox"
-                        checked={skipped}
-                        onChange={() => toggleSkip(item.id)}
-                        className="h-4 w-4 rounded border-[var(--color-border)] accent-[#2A9D8F]"
-                      />
-                      Skip
-                    </label>
+                    <div className={`w-10 h-5 rounded-full p-0.5 transition-colors duration-150 ${!skipped ? "bg-primary" : "bg-border"}`}>
+                      <div className={`w-4 h-4 rounded-full bg-white transition-transform duration-150 ${!skipped ? "translate-x-5" : "translate-x-0"}`} />
+                    </div>
+                  )}
+                  {item.status === "ok" && (
+                    <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-chart-3/10 text-chart-3">OK</span>
                   )}
                 </div>
-              </GlassCard>
+                <div>
+                  <h3 className="text-sm font-semibold text-foreground">{itemName}</h3>
+                  <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">{itemDesc}</p>
+                </div>
+              </motion.div>
             );
           })}
         </div>
       )}
-
-      {/* Empty state */}
-      {!loading && !fixing && !error && !result && (
-        <GlassCard className="stagger-3 flex items-center justify-center py-20">
-          <p className="text-[var(--color-text-muted)]">
-            Click Check System to run optimization checks
-          </p>
-        </GlassCard>
-      )}
-    </div>
+    </motion.div>
   );
 }

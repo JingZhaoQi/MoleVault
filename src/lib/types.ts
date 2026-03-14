@@ -189,6 +189,7 @@ export interface UninstallApp {
   path: string;
   size: number;
   version: string;
+  icon: string;
   remnants: AppRemnant[];
 }
 
@@ -208,9 +209,25 @@ export interface PurgeProject {
 }
 
 // Installer types
+export interface InstallerResult {
+  files: InstallerFile[];
+  total_size: number;
+}
+
 export interface InstallerFile {
   name: string;
   path: string;
   size: number;
   file_type: string;
+}
+
+// Process manager
+export interface ProcessEntry {
+  pid: number;
+  ppid: number;
+  user: string;
+  cpu: number;
+  mem: number;
+  rss: number; // KB
+  name: string;
 }

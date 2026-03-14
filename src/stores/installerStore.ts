@@ -25,7 +25,8 @@ export const useInstallerStore = create<InstallerState>((set, get) => ({
   scan: async () => {
     set({ loading: true, error: null, selectedPaths: new Set<string>() });
     try {
-      const files = await api.installer.scan();
+      const result = await api.installer.scan();
+      const files = result.files;
       set({ files, loading: false });
     } catch (e) {
       set({

@@ -8,11 +8,14 @@ interface PurgeState {
   loading: boolean;
   purging: boolean;
   error: string | null;
+  sortBy: "name" | "size";
+  sortOrder: "asc" | "desc";
   scan: () => Promise<void>;
   purge: () => Promise<void>;
   togglePath: (path: string) => void;
   selectAll: () => void;
   deselectAll: () => void;
+  toggleSort: (field: "name" | "size") => void;
 }
 
 export const usePurgeStore = create<PurgeState>((set, get) => ({
@@ -21,11 +24,14 @@ export const usePurgeStore = create<PurgeState>((set, get) => ({
   loading: false,
   purging: false,
   error: null,
+  sortBy: "size",
+  sortOrder: "desc",
 
   scan: async () => {
     set({ loading: true, error: null, selectedPaths: new Set<string>() });
     try {
-      const projects = await api.purge.scan();
+      const raw = await api.purge.scan();
+      const projects = Array.isArray(raw) ? raw : (raw as any).projects ?? [];
       set({ projects, loading: false });
     } catch (e) {
       set({
@@ -70,5 +76,14 @@ export const usePurgeStore = create<PurgeState>((set, get) => ({
 
   deselectAll: () => {
     set({ selectedPaths: new Set<string>() });
+  },
+
+  toggleSort: (field: "name" | "size") => {
+    const { sortBy, sortOrder } = get();
+    if (sortBy === field) {
+      set({ sortOrder: sortOrder === "asc" ? "desc" : "asc" });
+    } else {
+      set({ sortBy: field, sortOrder: field === "size" ? "desc" : "asc" });
+    }
   },
 }));

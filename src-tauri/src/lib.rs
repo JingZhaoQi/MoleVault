@@ -15,11 +15,18 @@ pub fn run() {
             commands::optimize::preview_optimize,
             commands::optimize::run_optimize,
             commands::uninstall::list_apps,
+            commands::uninstall::get_app_details,
+            commands::uninstall::get_app_icon,
             commands::uninstall::uninstall_app,
             commands::purge::scan_artifacts,
             commands::purge::purge_artifacts,
             commands::installer::scan_installers,
             commands::installer::delete_installers,
+            commands::utils::empty_trash,
+            commands::utils::flush_dns,
+            commands::utils::open_in_finder,
+            commands::process::list_processes,
+            commands::process::kill_process,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

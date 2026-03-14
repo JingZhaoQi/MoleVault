@@ -39,9 +39,19 @@ export const useCleanStore = create<CleanState>((set, get) => ({
   },
 
   clean: async () => {
+    const { preview, selectedCategories } = get();
+    if (!preview) return;
+
+    // Collect only paths from user-selected categories
+    const paths = preview.categories
+      .filter((c) => selectedCategories.has(c.name))
+      .flatMap((c) => c.items.map((item) => item.path));
+
+    if (paths.length === 0) return;
+
     set({ cleaning: true, error: null });
     try {
-      const cleanResult = await api.clean.run();
+      const cleanResult = await api.clean.run(paths);
       set({ cleanResult, cleaning: false, preview: null });
     } catch (e) {
       set({

@@ -1,239 +1,166 @@
-import { useState } from "react";
-import { Download, CheckSquare, XSquare } from "lucide-react";
-import { formatBytes } from "@/lib/format";
+import { useState, useMemo, useEffect } from "react";
+import { motion } from "motion/react";
+import { Download, Search, Loader2, CheckCircle2, Circle } from "lucide-react";
 import { useInstallerStore } from "@/stores/installerStore";
-import { GlassCard } from "@/components/common/GlassCard";
-import { LoadingSpinner } from "@/components/common/LoadingSpinner";
-import { ErrorDisplay } from "@/components/common/ErrorDisplay";
-
-function typeBadgeColor(fileType: string): string {
-  const t = fileType.toUpperCase();
-  if (t === ".DMG") return "bg-[#2A9D8F]/15 text-[#2A9D8F]";
-  if (t === ".PKG") return "bg-[#E9C46A]/15 text-[#E9C46A]";
-  if (t === ".ISO") return "bg-[#E76F51]/15 text-[#E76F51]";
-  return "bg-[var(--color-surface-hover)] text-[var(--color-text-secondary)]";
-}
+import { useLang } from "@/App";
+import { formatBytes } from "@/lib/format";
+import { pageVariants, pageTransition } from "@/lib/motion";
 
 export function InstallerPage() {
-  const {
-    files,
-    selectedPaths,
-    loading,
-    deleting,
-    error,
-    scan,
-    remove,
-    togglePath,
-    selectAll,
-    deselectAll,
-  } = useInstallerStore();
-
+  const { t } = useLang();
+  const { files, selectedPaths, loading, deleting, error, scan, remove, togglePath, selectAll, deselectAll } = useInstallerStore();
+  const [searchQuery, setSearchQuery] = useState("");
   const [confirming, setConfirming] = useState(false);
 
-  const selectedSize = files
-    .filter((f) => selectedPaths.has(f.path))
-    .reduce((sum, f) => sum + f.size, 0);
+  useEffect(() => {
+    if (files.length === 0 && !loading) scan();
+  }, []);
+
+  const filtered = useMemo(
+    () => files.filter(f => f.name.toLowerCase().includes(searchQuery.toLowerCase())),
+    [files, searchQuery],
+  );
+
+  const selectedSize = files.filter(f => selectedPaths.has(f.path)).reduce((sum, f) => sum + f.size, 0);
 
   const handleDelete = () => {
     setConfirming(false);
     remove();
   };
 
+  if (loading) {
+    return (
+      <motion.div {...pageVariants} transition={pageTransition} className="flex flex-col items-center justify-center py-32 h-full">
+        <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1.2, ease: "linear" }}>
+          <Loader2 className="w-8 h-8 text-primary" />
+        </motion.div>
+        <p className="mt-4 text-sm text-muted-foreground">{t.scanning}</p>
+      </motion.div>
+    );
+  }
+
+  if (deleting) {
+    return (
+      <motion.div {...pageVariants} transition={pageTransition} className="flex flex-col items-center justify-center py-32 h-full">
+        <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1.2, ease: "linear" }}>
+          <Loader2 className="w-8 h-8 text-chart-2" />
+        </motion.div>
+        <p className="mt-4 text-sm text-muted-foreground">{t.deleting}</p>
+      </motion.div>
+    );
+  }
+
   return (
-    <div className="page-enter">
-      {/* Header */}
-      <div className="mb-6 flex items-center gap-3 stagger-1">
-        <Download size={24} className="text-[var(--color-primary)]" />
-        <h1 className="text-2xl font-semibold">Installer Cleaner</h1>
+    <motion.div
+      {...pageVariants}
+      transition={pageTransition}
+      className="flex flex-col gap-4 h-full"
+    >
+      <div className="flex items-center justify-between shrink-0">
+        <div>
+          <h2 className="text-2xl font-bold tracking-tight text-foreground">{t.installerCleanup}</h2>
+          <p className="text-muted-foreground mt-1 text-sm">{t.installerDesc}</p>
+        </div>
+        <div className="relative">
+          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <input
+            type="text"
+            placeholder={t.searchInstallers}
+            value={searchQuery}
+            onChange={e => setSearchQuery(e.target.value)}
+            className="w-56 pl-10 pr-4 py-2.5 bg-card border border-border rounded-xl text-foreground text-sm placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/40 transition-all duration-150"
+          />
+        </div>
       </div>
 
-      {/* Controls */}
-      <GlassCard className="mb-4 stagger-2">
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            onClick={scan}
-            disabled={loading}
-            className="focus-ring shrink-0 rounded-lg bg-[var(--color-primary)] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[var(--color-primary-dark)] disabled:opacity-50"
-          >
-            {loading ? "Scanning..." : "Scan"}
-          </button>
+      {error && <div className="rounded-xl bg-destructive/10 border border-destructive/20 px-4 py-3 text-sm text-destructive">{error}</div>}
 
-          {files.length > 0 && (
-            <>
-              <button
-                onClick={selectAll}
-                className="focus-ring flex items-center gap-1.5 rounded-lg border border-[var(--color-border)] px-3 py-2 text-sm transition-colors hover:bg-[var(--color-surface-hover)]"
-              >
-                <CheckSquare size={14} />
-                Select All
-              </button>
-              <button
-                onClick={deselectAll}
-                className="focus-ring flex items-center gap-1.5 rounded-lg border border-[var(--color-border)] px-3 py-2 text-sm transition-colors hover:bg-[var(--color-surface-hover)]"
-              >
-                <XSquare size={14} />
-                Deselect All
-              </button>
+      <div className="flex items-center gap-2 shrink-0">
+        <button onClick={scan} className="px-4 py-2 rounded-lg border border-border bg-card text-sm font-medium hover:bg-surface-hover transition-colors duration-150">{t.scanAgain}</button>
+        <button onClick={selectAll} className="px-4 py-2 rounded-lg border border-border bg-card text-sm font-medium hover:bg-surface-hover transition-colors duration-150">{t.selectAll}</button>
+        <button onClick={deselectAll} className="px-4 py-2 rounded-lg border border-border bg-card text-sm font-medium hover:bg-surface-hover transition-colors duration-150">{t.deselectAll}</button>
+      </div>
 
-              <div className="ml-auto text-sm text-[var(--color-text-secondary)]">
-                {files.length} {files.length === 1 ? "file" : "files"} found
-              </div>
-            </>
-          )}
+      {filtered.length === 0 && !error ? (
+        <div className="flex-1 flex items-center justify-center">
+          <p className="text-muted-foreground text-sm">{t.noInstallers}</p>
         </div>
-      </GlassCard>
+      ) : (
+        <div className="flex-1 bg-card border border-border/60 rounded-xl overflow-hidden flex flex-col min-h-0">
+          <div className="grid grid-cols-[3fr_1fr_1fr_auto] gap-4 px-4 py-3 border-b border-border/60 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider bg-surface shrink-0">
+            <div>{t.name}</div>
+            <div>{t.size}</div>
+            <div>{t.fileType}</div>
+            <div className="w-10"></div>
+          </div>
 
-      {/* Loading */}
-      {loading && (
-        <div className="flex flex-col items-center justify-center py-32">
-          <LoadingSpinner size="lg" />
-          <p className="mt-4 text-sm text-[var(--color-text-muted)]">
-            Scanning for installer files...
-          </p>
-        </div>
-      )}
-
-      {/* Error */}
-      {error && !loading && !deleting && (
-        <ErrorDisplay message={error} onRetry={scan} />
-      )}
-
-      {/* Deleting */}
-      {deleting && (
-        <div className="flex flex-col items-center justify-center py-32">
-          <LoadingSpinner size="lg" />
-          <p className="mt-4 text-sm text-[var(--color-text-muted)]">
-            Deleting selected installers...
-          </p>
+          <div className="flex-1 overflow-y-auto p-1.5">
+            {filtered.map((file, i) => {
+              const selected = selectedPaths.has(file.path);
+              return (
+                <motion.div
+                  key={file.path}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: 0.25, delay: Math.min(i * 0.02, 0.5) }}
+                  onClick={() => togglePath(file.path)}
+                  className="grid grid-cols-[3fr_1fr_1fr_auto] gap-4 px-3 py-2.5 items-center hover:bg-surface-hover rounded-lg transition-colors duration-150 group cursor-pointer"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-9 h-9 rounded-lg bg-chart-5/10 flex items-center justify-center shrink-0">
+                      <Download className="w-4.5 h-4.5 text-chart-5" />
+                    </div>
+                    <span className="font-medium text-foreground truncate text-sm">{file.name}</span>
+                  </div>
+                  <div className="text-sm font-mono text-muted-foreground">{formatBytes(file.size)}</div>
+                  <div className="text-sm text-muted-foreground">{file.file_type}</div>
+                  <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0">
+                    {selected
+                      ? <CheckCircle2 className="w-5 h-5 text-primary" />
+                      : <Circle className="w-5 h-5 text-border group-hover:text-muted-foreground transition-colors duration-150" />
+                    }
+                  </div>
+                </motion.div>
+              );
+            })}
+          </div>
         </div>
       )}
 
-      {/* File table */}
-      {!loading && !deleting && !error && files.length > 0 && (
-        <>
-          <GlassCard className="stagger-3 overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-[var(--color-border)] text-left text-[var(--color-text-muted)]">
-                  <th className="pb-3 pr-3 font-medium" />
-                  <th className="pb-3 pr-3 font-medium">File</th>
-                  <th className="pb-3 pr-3 font-medium">Type</th>
-                  <th className="pb-3 pr-3 font-medium">Size</th>
-                  <th className="pb-3 font-medium">Path</th>
-                </tr>
-              </thead>
-              <tbody>
-                {files.map((file) => (
-                  <tr
-                    key={file.path}
-                    className="border-b border-[var(--color-border)]/50 transition-colors hover:bg-[var(--color-surface-hover)]"
-                  >
-                    <td className="py-2.5 pr-3">
-                      <input
-                        type="checkbox"
-                        checked={selectedPaths.has(file.path)}
-                        onChange={() => togglePath(file.path)}
-                        className="h-4 w-4 cursor-pointer rounded border-[var(--color-border)] accent-[#2A9D8F]"
-                      />
-                    </td>
-                    <td className="py-2.5 pr-3 font-medium">{file.name}</td>
-                    <td className="py-2.5 pr-3">
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-xs font-medium ${typeBadgeColor(file.file_type)}`}
-                      >
-                        {file.file_type.toUpperCase()}
-                      </span>
-                    </td>
-                    <td className="py-2.5 pr-3 font-mono text-[var(--color-text-secondary)]">
-                      {formatBytes(file.size)}
-                    </td>
-                    <td className="py-2.5">
-                      <span
-                        className="block max-w-xs truncate font-mono text-xs text-[var(--color-text-muted)]"
-                        title={file.path}
-                      >
-                        {file.path}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </GlassCard>
-
-          {/* Delete action */}
-          {selectedPaths.size > 0 && !confirming && (
-            <GlassCard className="stagger-4 mt-4">
-              <div className="flex items-center justify-between">
-                <p className="text-sm text-[var(--color-text-secondary)]">
-                  {selectedPaths.size}{" "}
-                  {selectedPaths.size === 1 ? "file" : "files"} selected
-                  {" \u2014 "}
-                  <span className="font-mono font-medium text-[var(--color-text)]">
-                    {formatBytes(selectedSize)}
-                  </span>
-                </p>
-                <button
-                  onClick={() => setConfirming(true)}
-                  className="focus-ring rounded-lg bg-[#E76F51] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#d4563c]"
-                >
-                  Delete Selected
-                </button>
-              </div>
-            </GlassCard>
-          )}
-
-          {/* Confirmation */}
-          {confirming && (
-            <GlassCard className="stagger-5 mt-4 border border-[#E76F51]/30">
-              <p className="mb-3 text-sm font-medium text-[#E76F51]">
-                The following installer files will be permanently deleted:
-              </p>
-              <ul className="mb-4 space-y-1">
-                {files
-                  .filter((f) => selectedPaths.has(f.path))
-                  .map((f) => (
-                    <li
-                      key={f.path}
-                      className="flex items-center justify-between text-sm text-[var(--color-text-secondary)]"
-                    >
-                      <span>
-                        {f.name}{" "}
-                        <span className="text-xs text-[var(--color-text-muted)]">
-                          ({f.file_type.toUpperCase()})
-                        </span>
-                      </span>
-                      <span className="font-mono">{formatBytes(f.size)}</span>
-                    </li>
-                  ))}
-              </ul>
-              <div className="flex items-center justify-end gap-3">
-                <button
-                  onClick={() => setConfirming(false)}
-                  className="focus-ring rounded-lg border border-[var(--color-border)] px-4 py-2 text-sm transition-colors hover:bg-[var(--color-surface-hover)]"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleDelete}
-                  className="focus-ring rounded-lg bg-[#E76F51] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#d4563c]"
-                >
-                  Confirm Delete
-                </button>
-              </div>
-            </GlassCard>
-          )}
-        </>
+      {selectedPaths.size > 0 && !confirming && (
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="bg-card border border-border/60 rounded-xl p-5 flex items-center justify-between shrink-0"
+        >
+          <div className="text-sm text-muted-foreground">
+            {selectedPaths.size} {t.files} &mdash; <span className="font-mono font-bold text-foreground">{formatBytes(selectedSize)}</span>
+          </div>
+          <button onClick={() => setConfirming(true)} className="px-6 py-2.5 rounded-xl bg-primary text-primary-foreground font-bold text-sm hover:opacity-90 transition-colors duration-150 shadow-sm">{t.deleteSelected}</button>
+        </motion.div>
       )}
 
-      {/* Empty state */}
-      {!loading && !deleting && !error && files.length === 0 && (
-        <GlassCard className="stagger-3 flex items-center justify-center py-20">
-          <p className="text-[var(--color-text-muted)]">
-            Click Scan to find installer files on your system
-          </p>
-        </GlassCard>
+      {confirming && (
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="bg-card border border-destructive/20 rounded-xl p-5 shrink-0"
+        >
+          <p className="mb-3 text-sm font-medium text-destructive">{t.cleanConfirmMsg}</p>
+          <ul className="mb-4 space-y-1">
+            {files.filter(f => selectedPaths.has(f.path)).map(f => (
+              <li key={f.path} className="flex items-center justify-between text-sm text-muted-foreground">
+                <span>{f.name}</span>
+                <span className="font-mono text-xs">{formatBytes(f.size)}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="flex items-center justify-end gap-3">
+            <button onClick={() => setConfirming(false)} className="px-5 py-2 rounded-full border border-border text-sm font-medium hover:bg-surface-hover transition-colors duration-150">{t.cancel}</button>
+            <button onClick={handleDelete} className="px-5 py-2 rounded-full bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 transition-colors duration-150">{t.confirm}</button>
+          </div>
+        </motion.div>
       )}
-    </div>
+    </motion.div>
   );
 }

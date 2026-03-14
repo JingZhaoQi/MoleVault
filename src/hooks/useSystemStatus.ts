@@ -2,8 +2,11 @@ import { useState, useEffect, useRef } from "react";
 import { api } from "../lib/tauri";
 import type { MetricsSnapshot } from "../lib/types";
 
+// Module-level cache so data persists across page switches
+let cachedStatus: MetricsSnapshot | null = null;
+
 export function useSystemStatus(interval = 1000) {
-  const [status, setStatus] = useState<MetricsSnapshot | null>(null);
+  const [status, setStatus] = useState<MetricsSnapshot | null>(cachedStatus);
   const [error, setError] = useState<string | null>(null);
   const intervalRef = useRef<number>(0);
 
@@ -11,6 +14,7 @@ export function useSystemStatus(interval = 1000) {
     const poll = async () => {
       try {
         const data = await api.status.get();
+        cachedStatus = data;
         setStatus(data);
         setError(null);
       } catch (err) {

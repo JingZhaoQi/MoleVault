@@ -2,7 +2,7 @@ use crate::mole::parser::{InstallerFile, InstallerResult};
 use std::fs;
 use std::path::Path;
 
-const INSTALLER_EXTENSIONS: &[&str] = &["dmg", "pkg", "iso", "app.zip"];
+const INSTALLER_EXTENSIONS: &[&str] = &["dmg", "pkg", "iso", "app.zip", "exe"];
 
 #[tauri::command]
 pub async fn scan_installers(_app: tauri::AppHandle) -> Result<InstallerResult, String> {
@@ -10,6 +10,9 @@ pub async fn scan_installers(_app: tauri::AppHandle) -> Result<InstallerResult, 
     let scan_dirs = vec![
         format!("{}/Downloads", home),
         format!("{}/Desktop", home),
+        format!("{}/Library/Caches/Homebrew/downloads", home),
+        format!("{}/Library/Mobile Documents/com~apple~CloudDocs", home),
+        format!("{}/Library/Containers/com.apple.mail/Data/Library/Mail Downloads", home),
     ];
 
     let mut files = Vec::new();

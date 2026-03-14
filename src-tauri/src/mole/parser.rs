@@ -70,6 +70,7 @@ pub struct UninstallApp {
     pub path: String,
     pub size: u64,
     pub version: String,
+    pub icon: String,
     pub remnants: Vec<AppRemnant>,
 }
 
